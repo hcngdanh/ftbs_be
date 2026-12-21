@@ -1,4 +1,4 @@
-package com.example.javabel.product;
+package com.ftbs.product;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

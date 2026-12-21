@@ -1,4 +1,4 @@
-package com.example.javabel;
+package com.ftbs;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

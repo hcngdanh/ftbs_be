@@ -1,4 +1,4 @@
-package com.example.javabel.product;
+package com.ftbs.product;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

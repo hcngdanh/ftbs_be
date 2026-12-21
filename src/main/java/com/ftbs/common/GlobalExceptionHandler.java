@@ -1,4 +1,4 @@
-package com.example.javabel.common;
+package com.ftbs.common;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;

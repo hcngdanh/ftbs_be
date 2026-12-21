@@ -1,6 +1,6 @@
-package com.example.javabel.product;
+package com.ftbs.product;
 
-import com.example.javabel.common.ResourceNotFoundException;
+import com.ftbs.common.ResourceNotFoundException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;

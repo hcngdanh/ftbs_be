@@ -1,4 +1,4 @@
-package com.example.javabel.product;
+package com.ftbs.product;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

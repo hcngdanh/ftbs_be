@@ -1,4 +1,4 @@
-package com.example.javabel.product;
+package com.ftbs.product;
 
 import java.math.BigDecimal;
 import java.time.Instant;

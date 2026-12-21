@@ -1,4 +1,4 @@
-package com.example.javabel.common;
+package com.ftbs.common;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.web.config.EnableSpringDataWebSupport;

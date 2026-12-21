@@ -1,4 +1,4 @@
-package com.example.javabel;
+package com.ftbs;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

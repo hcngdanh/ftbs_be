@@ -1,4 +1,4 @@
-package com.example.javabel.common;
+package com.ftbs.common;
 
 public class ResourceNotFoundException extends RuntimeException {
 
