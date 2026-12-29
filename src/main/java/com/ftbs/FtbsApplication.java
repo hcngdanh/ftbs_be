@@ -4,10 +4,10 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class JavaBelApplication {
+public class FtbsApplication {
 
 	public static void main(String[] args) {
-		SpringApplication.run(JavaBelApplication.class, args);
+		SpringApplication.run(FtbsApplication.class, args);
 	}
 
 }
