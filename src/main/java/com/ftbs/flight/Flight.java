@@ -1,14 +1,18 @@
 package com.ftbs.flight;
 
+import com.ftbs.airline.Airline;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -22,6 +26,10 @@ public class Flight {
     @Column(name = "flight_code", nullable = false, length = 32)
     private String flightCode;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "airline_id", nullable = false)
+    private Airline airline;
+
     @JdbcTypeCode(SqlTypes.CHAR)
     @Column(nullable = false, length = 3)
     private String origin;
@@ -33,24 +41,27 @@ public class Flight {
     @Column(name = "departure_at", nullable = false)
     private Instant departureAt;
 
-    @Column(name = "base_price", nullable = false, precision = 12, scale = 2)
-    private BigDecimal basePrice;
+    @Column(name = "arrival_at", nullable = false)
+    private Instant arrivalAt;
 
-    @Column(name = "total_seats", nullable = false)
-    private int totalSeats;
+    @Column(name = "departure_terminal", length = 8)
+    private String departureTerminal;
 
-    @Column(name = "available_seats", nullable = false)
-    private int availableSeats;
+    @Column(name = "arrival_terminal", length = 8)
+    private String arrivalTerminal;
 
-    @Version
-    @Column(nullable = false)
-    private long version;
+    @Column(name = "aircraft_type", nullable = false, length = 16)
+    private String aircraftType;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private FlightStatus status;
 
     protected Flight() {
     }
 
-    public String airlineCode() {
-        return flightCode.replaceFirst("\\d+$", "");
+    public FlightStatus getStatus() {
+        return status;
     }
 
     public UUID getId() {
@@ -59,6 +70,10 @@ public class Flight {
 
     public String getFlightCode() {
         return flightCode;
+    }
+
+    public Airline getAirline() {
+        return airline;
     }
 
     public String getOrigin() {
@@ -73,19 +88,19 @@ public class Flight {
         return departureAt;
     }
 
-    public BigDecimal getBasePrice() {
-        return basePrice;
+    public Instant getArrivalAt() {
+        return arrivalAt;
     }
 
-    public int getTotalSeats() {
-        return totalSeats;
+    public String getDepartureTerminal() {
+        return departureTerminal;
     }
 
-    public int getAvailableSeats() {
-        return availableSeats;
+    public String getArrivalTerminal() {
+        return arrivalTerminal;
     }
 
-    public long getVersion() {
-        return version;
+    public String getAircraftType() {
+        return aircraftType;
     }
 }

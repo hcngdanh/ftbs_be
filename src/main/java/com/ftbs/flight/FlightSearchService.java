@@ -8,16 +8,24 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static java.util.stream.Collectors.groupingBy;
+import static java.util.stream.Collectors.mapping;
+import static java.util.stream.Collectors.toList;
 
 @Service
 @Transactional(readOnly = true)
 public class FlightSearchService {
 
     private final FlightRepository flights;
+    private final FlightFareInventoryRepository inventories;
     private final Clock clock;
 
-    public FlightSearchService(FlightRepository flights, Clock clock) {
+    public FlightSearchService(FlightRepository flights, FlightFareInventoryRepository inventories, Clock clock) {
         this.flights = flights;
+        this.inventories = inventories;
         this.clock = clock;
     }
 
@@ -38,8 +46,17 @@ public class FlightSearchService {
         Instant now = clock.instant();
         Instant from = dayStart.isAfter(now) ? dayStart : now;
 
-        return flights.search(origin, destination, from, dayEnd, passengers).stream()
-                .map(FlightResponse::from)
+        List<Flight> found = flights.search(origin, destination, from, dayEnd, FlightStatus.BOOKABLE, passengers);
+        if (found.isEmpty()) {
+            return List.of();
+        }
+
+        Map<UUID, List<FareResponse>> faresByFlight = inventories
+                .findAvailable(found.stream().map(Flight::getId).toList(), passengers).stream()
+                .collect(groupingBy(i -> i.getFlight().getId(), mapping(FareResponse::from, toList())));
+
+        return found.stream()
+                .map(f -> FlightResponse.from(f, faresByFlight.getOrDefault(f.getId(), List.of())))
                 .toList();
     }
 }

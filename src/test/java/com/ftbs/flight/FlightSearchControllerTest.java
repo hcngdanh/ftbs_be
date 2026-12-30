@@ -7,8 +7,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
@@ -34,6 +36,9 @@ class FlightSearchControllerTest {
     @Autowired
     MockMvc mvc;
 
+    @Autowired
+    JdbcTemplate jdbc;
+
     private static String inDays(int days) {
         return LocalDate.now(AppTime.ZONE).plusDays(days).toString();
     }
@@ -52,7 +57,34 @@ class FlightSearchControllerTest {
                 .andExpect(jsonPath("$.outbound[*].flightCode")
                         .value(contains("VJ121", "VNA201", "SPA301", "VNA9001", "VJ9002")))
                 .andExpect(jsonPath("$.outbound[0].airline").value("VJ"))
-                .andExpect(jsonPath("$.outbound[0].departureAt").value(startsWith(inDays(3) + "T05:45:00+07:00")));
+                .andExpect(jsonPath("$.outbound[0].airlineName").value("Vietjet Air"))
+                .andExpect(jsonPath("$.outbound[0].departureAt").value(startsWith(inDays(3) + "T05:45:00+07:00")))
+                .andExpect(jsonPath("$.outbound[0].arrivalAt").value(startsWith(inDays(3) + "T07:55:00+07:00")))
+                .andExpect(jsonPath("$.outbound[0].durationMinutes").value(130));
+    }
+
+    @Test
+    void listsFaresCheapestFirstWithBaggageAllowance() throws Exception {
+        mvc.perform(search("SGN", "HAN", inDays(3)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outbound[0].fares[*].fareClass")
+                        .value(contains("ECO", "DELUXE", "SKYBOSS", "BUSINESS")))
+                .andExpect(jsonPath("$.outbound[0].lowestFare").isNumber())
+                .andExpect(jsonPath("$.outbound[0].fares[0].bookingClass").value("E"))
+                .andExpect(jsonPath("$.outbound[0].fares[0].carryOn.weightKg").value(7))
+                .andExpect(jsonPath("$.outbound[0].fares[0].checkedBaggage.weightKg").value(0))
+                .andExpect(jsonPath("$.outbound[0].fares[3].cabinClass").value("BUSINESS"))
+                .andExpect(jsonPath("$.outbound[0].fares[3].checkedBaggage.weightKg").value(40))
+                .andExpect(jsonPath("$.outbound[0].fares[3].refundable").value(true));
+    }
+
+    @Test
+    void lowSeatFlightOnlyOffersItsRemainingFareClass() throws Exception {
+        mvc.perform(search("SGN", "HAN", inDays(3)))
+                .andExpect(jsonPath("$.outbound[?(@.flightCode == 'VNA9001')].fares[*].fareClass")
+                        .value(contains("ECONOMY_LITE")))
+                .andExpect(jsonPath("$.outbound[?(@.flightCode == 'VNA9001')].fares[0].availableSeats")
+                        .value(contains(1)));
     }
 
     @Test
@@ -68,7 +100,42 @@ class FlightSearchControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.outbound[*].flightCode").value(not(hasItem("VNA9001"))))
                 .andExpect(jsonPath("$.outbound[*].flightCode").value(hasItem("VJ9002")))
-                .andExpect(jsonPath("$.outbound[*].availableSeats").value(everyItem(greaterThanOrEqualTo(2))));
+                .andExpect(jsonPath("$.outbound[*].fares[*].availableSeats").value(everyItem(greaterThanOrEqualTo(2))));
+    }
+
+    @Test
+    @Transactional
+    void excludesCancelledFlightsButKeepsDelayedOnes() throws Exception {
+        setStatus("VJ121", 3, "CANCELLED");
+        setStatus("VNA201", 3, "DELAYED");
+
+        mvc.perform(search("SGN", "HAN", inDays(3)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outbound[*].flightCode").value(not(hasItem("VJ121"))))
+                .andExpect(jsonPath("$.outbound[0].flightCode").value("VNA201"))
+                .andExpect(jsonPath("$.outbound[0].status").value("DELAYED"))
+                .andExpect(jsonPath("$.outbound[1].status").value("SCHEDULED"));
+    }
+
+    @Test
+    @Transactional
+    void excludesFlightsNoLongerOpenForSale() throws Exception {
+        for (String status : new String[] {"BOARDING", "DEPARTED", "ARRIVED", "DIVERTED"}) {
+            setStatus("VJ121", 3, status);
+            mvc.perform(search("SGN", "HAN", inDays(3)))
+                    .andExpect(jsonPath("$.outbound[*].flightCode").value(not(hasItem("VJ121"))));
+        }
+    }
+
+    private void setStatus(String flightCode, int days, String status) {
+        int updated = jdbc.update("""
+                UPDATE flights SET status = ?
+                WHERE flight_code = ?
+                  AND (departure_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = ?::date
+                """, status, flightCode, inDays(days));
+        if (updated != 1) {
+            throw new IllegalStateException("Expected 1 flight " + flightCode + ", updated " + updated);
+        }
     }
 
     @Test
